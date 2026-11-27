@@ -85,13 +85,26 @@ add_executable(algorithm_tests
     src/algorithm_tests.cpp
 )
 
+add_executable(graph_benchmark src/graph_benchmark.cpp)
+
 target_link_libraries(k_truss_test PRIVATE grAlgoLib)
 target_link_libraries(triangle_test PRIVATE grAlgoLib)
 target_link_libraries(mxm_test PRIVATE grAlgoLib)
 target_link_libraries(convert_to_bin PRIVATE grAlgoLib)
 target_link_libraries(algorithm_tests PRIVATE grAlgoLib)
+target_link_libraries(graph_benchmark PRIVATE grAlgoLib)
 
 add_test(NAME algorithm_correctness COMMAND algorithm_tests)
+set_tests_properties(algorithm_correctness PROPERTIES ENVIRONMENT "OMP_NUM_THREADS=2")
+set(BENCHMARK_FIXTURE "${CMAKE_CURRENT_SOURCE_DIR}/tests/data/two_triangles.mtx")
+add_test(NAME benchmark_mxm COMMAND graph_benchmark mxm "${BENCHMARK_FIXTURE}" 2 3)
+add_test(NAME benchmark_triangles COMMAND graph_benchmark triangles "${BENCHMARK_FIXTURE}" 2 3)
+add_test(NAME benchmark_k_truss COMMAND graph_benchmark k-truss "${BENCHMARK_FIXTURE}" 2 3 4)
+set(BENCHMARK_BINARY "${CMAKE_CURRENT_BINARY_DIR}/two_triangles.bin")
+add_test(NAME benchmark_convert COMMAND convert_to_bin "${BENCHMARK_FIXTURE}" "${BENCHMARK_BINARY}")
+set_tests_properties(benchmark_convert PROPERTIES FIXTURES_SETUP binary_graph)
+add_test(NAME benchmark_binary COMMAND graph_benchmark mxm "${BENCHMARK_BINARY}" 2 3)
+set_tests_properties(benchmark_binary PROPERTIES FIXTURES_REQUIRED binary_graph)
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 message(STATUS "Compiler: ${CMAKE_CXX_COMPILER}")

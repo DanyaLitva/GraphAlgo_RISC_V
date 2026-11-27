@@ -26,7 +26,7 @@ jobs:
         -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer"
         -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address"
     - name: Build tests
-      run: cmake --build build-sanitized --target algorithm_tests --parallel 2
+      run: cmake --build build-sanitized --target algorithm_tests graph_benchmark convert_to_bin --parallel 2
     - name: Run tests with leak detection
       env:
         ASAN_OPTIONS: detect_leaks=1:halt_on_error=1

@@ -204,6 +204,19 @@ void test_triangle_count_and_k_truss() {
     }
 }
 
+void test_k_truss_cascade() {
+    const auto graph = make_undirected_graph(4, {{0, 1}, {0, 2}, {1, 2}, {0, 3}, {1, 3}});
+    const auto empty = make_matrix({{}, {}, {}, {}}, 4);
+    for (const Algorithm& algorithm : algorithms()) {
+        for_each_mode(algorithm, [&](const Algorithm& alg, bool vectorized) {
+            if (triangle_counting_test(graph, alg.multiply, vectorized) != 2 ||
+                !(k_truss_test(graph, 3, alg.multiply, vectorized) == graph) ||
+                !(k_truss_test(graph, 4, alg.multiply, vectorized) == empty))
+                throw std::runtime_error(std::string(alg.name) + " failed on a cascading k-truss");
+        });
+    }
+}
+
 } // namespace
 
 int main() {
@@ -212,6 +225,7 @@ int main() {
         test_masked_multiplication_wide_rows();
         test_masked_multiplication_output_contract();
         test_triangle_count_and_k_truss();
+        test_k_truss_cascade();
     } catch (const std::exception& error) {
         std::cerr << "Algorithm test failed: " << error.what() << '\n';
         return 1;

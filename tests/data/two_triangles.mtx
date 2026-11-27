@@ -1,0 +1,10 @@
+%%MatrixMarket matrix coordinate pattern symmetric
+% Two triangles with one shared edge. The 3-truss is the whole graph.
+% In the 4-truss the outer edges disappear before the shared edge.
+4 4 5
+2 1
+3 1
+3 2
+4 1
+4 2
+
