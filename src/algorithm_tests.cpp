@@ -96,6 +96,91 @@ void test_masked_multiplication_with_empty_rows() {
     }
 }
 
+void test_masked_multiplication_wide_rows() {
+    const auto a = make_matrix({{{0, 2}, {1, -1}}}, 2);
+    std::vector<Row> b_rows(2), mask_rows(1), expected_rows(1);
+    for (int col = 0; col < 260; ++col) {
+        b_rows[1].emplace_back(col, 3);
+        if (col % 2 == 0) {
+            const bool from_short_row = col == 64 || col == 258;
+            if (from_short_row)
+                b_rows[0].emplace_back(col, 4);
+            mask_rows[0].emplace_back(col, 0);
+            expected_rows[0].emplace_back(col, from_short_row ? 5 : -3);
+        }
+    }
+    const auto b = make_matrix(b_rows, 260);
+    const auto mask = make_matrix(mask_rows, 260);
+    const auto expected = make_matrix(expected_rows, 260);
+    for (const Algorithm& algorithm : algorithms()) {
+        for_each_mode(algorithm, [&](const Algorithm& alg, bool vectorized) {
+            sparseMtx<int> actual;
+            for (int pass = 0; pass < 2; ++pass) {
+                alg.multiply(vectorized, a, b, mask, actual);
+                if (!(actual == expected))
+                    throw std::runtime_error(std::string(alg.name) +
+                        " masked multiplication failed with wide CSR rows");
+            }
+        });
+    }
+}
+
+void test_masked_multiplication_output_contract() {
+    const auto a = make_matrix({{{0, 2}}}, 1);
+    const auto b = make_matrix({{{1, 3}}}, 2);
+    const auto mask = make_matrix({{{0, 0}, {1, 0}}}, 2);
+    const auto expected = make_matrix({{{0, 0}, {1, 6}}}, 2);
+    const auto empty_mask = make_matrix({{}}, 2);
+    const auto empty_left = make_matrix({}, 1);
+    const auto empty_result = make_matrix({}, 2);
+    const auto bad_a = make_matrix({{{0, 2}}}, 2);
+    const auto bad_b = make_matrix({{{0, 1}}, {}}, 2);
+    const auto bad_mask_rows = make_matrix({}, 2);
+    const auto bad_mask_columns = make_matrix({{{0, 0}}}, 1);
+
+    for (const Algorithm& algorithm : algorithms()) {
+        if (std::string(algorithm.name) == "heap")
+            continue;
+        for_each_mode(algorithm, [&](const Algorithm& alg, bool vectorized) {
+            auto actual = a;
+            alg.multiply(vectorized, actual, b, mask, actual);
+            if (!(actual == expected))
+                throw std::runtime_error(std::string(alg.name) + " failed with aliased A");
+            actual = b;
+            alg.multiply(vectorized, a, actual, mask, actual);
+            if (!(actual == expected))
+                throw std::runtime_error(std::string(alg.name) + " failed with aliased B");
+            actual = mask;
+            alg.multiply(vectorized, a, b, actual, actual);
+            if (!(actual == expected))
+                throw std::runtime_error(std::string(alg.name) + " failed with aliased mask");
+
+            const auto expect_mismatch = [&](const auto& lhs, const auto& rhs, const auto& m) {
+                bool rejected = false;
+                try {
+                    alg.multiply(vectorized, lhs, rhs, m, actual);
+                } catch (const std::invalid_argument&) {
+                    rejected = true;
+                }
+                if (!rejected || !(actual == expected))
+                    throw std::runtime_error(std::string(alg.name) +
+                        " failed to reject incompatible dimensions without touching C");
+            };
+            expect_mismatch(bad_a, b, mask);
+            expect_mismatch(a, bad_b, mask);
+            expect_mismatch(a, b, bad_mask_rows);
+            expect_mismatch(a, b, bad_mask_columns);
+
+            alg.multiply(vectorized, a, b, empty_mask, actual);
+            if (!(actual == empty_mask))
+                throw std::runtime_error(std::string(alg.name) + " failed with an empty mask");
+            alg.multiply(vectorized, empty_left, b, empty_result, actual);
+            if (!(actual == empty_result))
+                throw std::runtime_error(std::string(alg.name) + " failed with zero output rows");
+        });
+    }
+}
+
 void test_triangle_count_and_k_truss() {
     const sparseMtx<int> graph = make_undirected_graph(
         5, {{0, 1}, {0, 2}, {1, 2}, {2, 3}});
@@ -124,6 +209,8 @@ void test_triangle_count_and_k_truss() {
 int main() {
     try {
         test_masked_multiplication_with_empty_rows();
+        test_masked_multiplication_wide_rows();
+        test_masked_multiplication_output_contract();
         test_triangle_count_and_k_truss();
     } catch (const std::exception& error) {
         std::cerr << "Algorithm test failed: " << error.what() << '\n';
