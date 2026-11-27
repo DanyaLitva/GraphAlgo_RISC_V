@@ -6,9 +6,9 @@
 
 | Алгоритм | Скалярная реализация | Векторная реализация RVV |
 |---|---|---|
-| MCA | [Scalar](include/matrix_la.h#L169) | [RVV](include/matrix_la.h#L200) |
-| MSA | [Scalar](include/matrix_la.h#L361) | [int](include/matrix_la.h#L566), [float](include/matrix_la.h#L483), [double](include/matrix_la.h#L400) |
-| Heap | [Scalar](include/matrix_la.h#L668) | [RVV](include/matrix_la.h#L742) |
+| MCA | [Scalar](include/matrix_la.h#L169) | [RVV](include/matrix_la.h#L202) |
+| MSA | [Scalar](include/matrix_la.h#L365) | [int](include/matrix_la.h#L570), [float](include/matrix_la.h#L487), [double](include/matrix_la.h#L404) |
+| Heap | [Scalar](include/matrix_la.h#L672) | [RVV](include/matrix_la.h#L746) |
 
 ## Сборка и проверка корректности
 
