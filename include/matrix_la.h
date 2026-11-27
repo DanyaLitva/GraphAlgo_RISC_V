@@ -174,6 +174,8 @@ void _mspgemm_mca_parallel_scalar(const sparseMtx<T>& A, const sparseMtx<T>& B, 
 #pragma omp for schedule(dynamic, 32)
     for (size_t i = 0; i < A.m; ++i) {
       int m_row_len = M.Rst[i + 1] - M.Rst[i];
+      if (m_row_len == 0)
+        continue;
       int m_pos;
 
       for (int t = A.Rst[i]; t < A.Rst[i + 1]; ++t) {
@@ -219,6 +221,8 @@ void _mspgemm_mca_parallel_vectorized(const sparseMtx<T>& A, const sparseMtx<T>&
       int m_start = M_Rst[i];
       int m_max = M_Rst[i + 1];
       int m_row_len = m_max - m_start;
+      if (m_row_len == 0)
+        continue;
 
       int A_Rst_end = A_Rst[i + 1];
       for (int t = A_Rst[i]; t < A_Rst_end; ++t) {
